@@ -1,0 +1,81 @@
+---
+title: البدء السريع
+description: ثبّت مجموعة تطوير الوكلاء، عرّف أول وكيل، وشغّله محلياً.
+---
+
+يرشدك هذا الدليل خطوة بخطوة لإعداد مشروع Python وتشغيل وكيل بسيط قادر على استدعاء الأدوات.
+
+## المتطلبات
+
+- Python 3.10 أو أحدث
+- مفتاح API لـ Google AI (الأمثلة تستخدم نماذج Gemini عبر `google-adk`)
+- أداة بيئة افتراضية (`venv` أو `uv` أو ما يماثلها)
+
+## التثبيت
+
+أنشئ بيئة افتراضية وفعّلها، ثم ثبّت المكتبة:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install google-adk
+```
+
+ثم اضبط مفتاح API:
+
+```bash
+export GOOGLE_API_KEY="your-key-here"
+```
+
+## هيكل المشروع
+
+تتوقع المجموعة أن يكون كل وكيل في حزمة Python خاصة به. الهيكل الأدنى يبدو كذا:
+
+```
+.
+├── my_agent/
+│   ├── __init__.py
+│   └── agent.py
+└── .venv/
+```
+
+ملف `__init__.py` يُعيد تصدير وحدة الوكيل:
+
+```python my_agent/__init__.py
+from . import agent
+```
+
+## تعريف أول وكيل
+
+أنشئ `my_agent/agent.py` يحتوي على دالة أداة و `root_agent`:
+
+```python my_agent/agent.py
+from google.adk.agents.llm_agent import Agent
+
+
+def get_current_time(city: str) -> dict:
+    """Returns the current time in a specified city."""
+    return {"status": "success", "city": city, "time": "10:30 AM"}
+
+
+root_agent = Agent(
+    model="gemini-3-flash-preview",
+    name="root_agent",
+    description="Tells the current time in a specified city.",
+    instruction=(
+        "You are a helpful assistant that tells the current time in cities. "
+        "Use the 'get_current_time' tool for this purpose."
+    ),
+    tools=[get_current_time],
+)
+```
+
+## التشغيل
+
+من جذر المشروع، شغّل الوكيل عبر بيئة تشغيل ADK. أسهل طريقة هي استيراد `root_agent` واستدعاؤه برسالة المستخدم.
+
+## الخطوات التالية
+
+- اقرأ [المفاهيم الأساسية](/ar/guides/concepts) لفهم كيف تترابط الوكلاء والأدوات والنماذج.
+- اتبع [بناء وكيل](/ar/guides/build-an-agent) لمثال أكمل.
+- استعرض [الأمثلة](/ar/examples/weather-time-agent) للاطلاع على وكلاء جاهزين.

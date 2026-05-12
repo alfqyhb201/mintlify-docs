@@ -1,0 +1,82 @@
+---
+title: المفاهيم الأساسية
+description: كيف تتكامل الوكلاء والنماذج والأدوات في مجموعة تطوير الوكلاء.
+---
+
+تقوم مجموعة تطوير الوكلاء على ثلاثة عناصر أساسية: **الوكلاء**، **النماذج**، و **الأدوات**. فهم هذه العناصر يجعل كل شيء آخر واضحاً.
+
+## الوكيل (Agent)
+
+`Agent` هو نموذج LLM مُهيّأ يعرف:
+
+- **أي نموذج** يستدعي (مثل `gemini-2.0-flash`)
+- **ماذا يفعل** — وصف `description` قصير يُستخدم عند توجيه الطلبات إليه
+- **كيف يتصرف** — تعليمات `instruction` تُشكّل ردوده
+- **ما هي الأدوات** التي يستطيع استدعاءها
+
+وكيل بسيط:
+
+```python
+from google.adk.agents import Agent
+
+root_agent = Agent(
+    name="weather_time_agent",
+    model="gemini-2.0-flash",
+    description="Agent to answer questions about the time and weather in a city.",
+    instruction="You are a helpful agent who can answer user questions about the time and weather in a city.",
+    tools=[get_weather, get_current_time],
+)
+```
+
+الاتفاق المتعارف عليه هو أن تُسمّى الوكيل الجذر بـ `root_agent` ليتمكن نظام التشغيل من اكتشافه.
+
+## النموذج (Model)
+
+حقل `model` يحدد نموذج LLM. الأمثلة في هذه المجموعة تستخدم Gemini:
+
+- `gemini-2.0-flash` — سريع، عام الاستخدام
+- `gemini-3-flash-preview` — نموذج معاينة أحدث
+
+يمكنك تبديل النموذج دون تغيير شيفرة الأدوات.
+
+## الأدوات (Tools)
+
+**الأداة** هي دالة Python عادية يستطيع الوكيل اختيار استدعائها. توقيع الدالة والـ docstring وقيمة الإرجاع تُكوّن العقد الذي يستخدمه النموذج لاستدعائها.
+
+```python
+def get_weather(city: str) -> dict:
+    """Retrieves the current weather report for a specified city.
+
+    Args:
+        city (str): The name of the city for which to retrieve the weather report.
+
+    Returns:
+        dict: status and result or error msg.
+    """
+    if city.lower() == "new york":
+        return {
+            "status": "success",
+            "report": "The weather in New York is sunny with a temperature of 25 degrees Celsius (77 degrees Fahrenheit).",
+        }
+    return {
+        "status": "error",
+        "error_message": f"Weather information for '{city}' is not available.",
+    }
+```
+
+### إرشادات كتابة الأدوات
+
+- **ضع تعليقاً نوعياً لكل وسيط.** النموذج يستخدم التعليقات النوعية لاختيار الوسائط الصحيحة.
+- **اكتب docstring واضح.** اشرح ماذا تفعل الأداة، ووسائطها، وما تُرجعه. النموذج يقرأ هذا.
+- **أرجع بيانات مُهيكلة.** قاموس `dict` يحتوي على `status` (`success` أو `error`) مع البيانات هو العُرف المتبع.
+- **افشل بوضوح.** أرجع `error_message` بدل رمي استثناء — يقدر الوكيل يصيغ رداً مفيداً للمستخدم.
+
+## مسار الطلب
+
+1. المستخدم يرسل رسالة.
+2. الوكيل يستلم الرسالة مع `instruction` ومخططات الأدوات.
+3. النموذج إما يرد مباشرة أو يُصدر استدعاء أداة.
+4. بيئة التشغيل تُنفّذ الأداة وتُرجع النتيجة للنموذج.
+5. النموذج ينتج الرد النهائي.
+
+تستمر هذه الحلقة حتى ينتج النموذج رداً نهائياً بدون استدعاءات إضافية.

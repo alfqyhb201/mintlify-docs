@@ -1,0 +1,83 @@
+---
+title: الأدوات
+description: كيف تكتب دوال Python يستطيع الوكيل استدعاءها كأدوات.
+---
+
+**الأداة** هي أي دالة Python تُمرَّر للوكيل عن طريق وسيط `tools`. النموذج يقرر متى يستدعيها بناءً على اسمها وتوقيعها وdocstring.
+
+## تشريح الأداة
+
+```python
+def get_weather(city: str) -> dict:
+    """Retrieves the current weather report for a specified city.
+
+    Args:
+        city (str): The name of the city for which to retrieve the weather report.
+
+    Returns:
+        dict: status and result or error msg.
+    """
+    ...
+```
+
+ثلاثة أشياء يعتمد عليها النموذج:
+
+1. **اسم الدالة** — لازم يصف الفعل (`get_weather`، ليس `weather`).
+2. **الوسائط ذات التعليق النوعي** — تُستخدم لإنشاء مخطط مدخلات الأداة.
+3. **الـ docstring** — يصف الأداة ووسائطها وشكل قيمة الإرجاع. اعتبر هذا جزءاً من الموجِّه.
+
+## شكل القيمة المُرجَعة
+
+العُرف في هذه المجموعة هو إرجاع `dict` مع حقل `status`:
+
+```python
+# نجاح
+{"status": "success", "report": "..."}
+
+# فشل
+{"status": "error", "error_message": "..."}
+```
+
+هذا يُمكّن الوكيل من التمييز بين النتائج والأخطاء وإظهار رد مفيد للحالتين.
+
+## مثال: أداتان
+
+```python
+import datetime
+from zoneinfo import ZoneInfo
+
+
+def get_weather(city: str) -> dict:
+    """Retrieves the current weather report for a specified city."""
+    if city.lower() == "new york":
+        return {"status": "success", "report": "Sunny, 25 °C."}
+    return {"status": "error", "error_message": f"No data for '{city}'."}
+
+
+def get_current_time(city: str) -> dict:
+    """Returns the current time in a specified city."""
+    if city.lower() == "new york":
+        tz = ZoneInfo("America/New_York")
+        now = datetime.datetime.now(tz)
+        return {"status": "success", "report": now.isoformat()}
+    return {"status": "error", "error_message": f"No timezone for '{city}'."}
+```
+
+ومرّرها للوكيل:
+
+```python
+root_agent = Agent(
+    name="weather_time_agent",
+    model="gemini-2.0-flash",
+    description="Answers weather and time questions.",
+    instruction="Use the tools to answer questions about the weather and time.",
+    tools=[get_weather, get_current_time],
+)
+```
+
+## نصائح
+
+- **مسؤولية واحدة لكل أداة.** لا تدمج أفعالاً غير مترابطة في دالة واحدة.
+- **تحقق من المدخلات.** لو `city` غير مدعومة، أرجع `error` بدل رمي استثناء.
+- **اجعل القيم المُرجَعة صغيرة.** البيانات الكبيرة تستهلك tokens؛ قلّصها لما يحتاجه النموذج فقط.
+- **وثّق الوحدات والصيغ.** لو ترجع درجة حرارة، اذكر هل هي مئوية أم فهرنهايتية.

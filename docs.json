@@ -22,50 +22,80 @@
     "global": {
       "anchors": [
         {
-          "anchor": "Home",
-          "icon": "house",
-          "href": "/"
-        },
-        {
           "anchor": "GitHub",
           "icon": "github",
           "href": "https://github.com/alfqyhb201/Agent-Development-Kit"
-        },
-        {
-          "anchor": "Help",
-          "icon": "life-buoy",
-          "href": "https://www.mintlify.com/docs/contact-support"
         }
       ]
     },
-    "directory": "card",
-    "groups": [
+    "languages": [
       {
-        "group": "Guides",
-        "icon": "book-open",
-        "expanded": true,
-        "pages": [
-          "guides/quickstart",
-          "guides/concepts",
-          "guides/build-an-agent"
+        "language": "en",
+        "default": true,
+        "groups": [
+          {
+            "group": "Guides",
+            "icon": "book-open",
+            "expanded": true,
+            "pages": [
+              "index",
+              "guides/quickstart",
+              "guides/concepts",
+              "guides/build-an-agent"
+            ]
+          },
+          {
+            "group": "Examples",
+            "icon": "code",
+            "expanded": true,
+            "pages": [
+              "examples/weather-time-agent",
+              "examples/time-agent"
+            ]
+          },
+          {
+            "group": "Reference",
+            "icon": "file-text",
+            "expanded": true,
+            "pages": [
+              "reference/agent",
+              "reference/tools"
+            ]
+          }
         ]
       },
       {
-        "group": "Examples",
-        "icon": "code",
-        "expanded": true,
-        "pages": [
-          "examples/weather-time-agent",
-          "examples/time-agent"
-        ]
-      },
-      {
-        "group": "Reference",
-        "icon": "file-text",
-        "expanded": true,
-        "pages": [
-          "reference/agent",
-          "reference/tools"
+        "language": "ar",
+        "groups": [
+          {
+            "group": "الأدلة",
+            "icon": "book-open",
+            "expanded": true,
+            "pages": [
+              "ar/index",
+              "ar/guides/quickstart",
+              "ar/guides/concepts",
+              "ar/guides/build-an-agent"
+            ]
+          },
+          {
+            "group": "أمثلة",
+            "icon": "code",
+            "expanded": true,
+            "pages": [
+              "ar/examples/weather-time-agent",
+              "ar/examples/time-agent"
+            ]
+          },
+          {
+            "group": "المرجع",
+            "icon": "file-text",
+            "expanded": true,
+            "pages": [
+              "ar/reference/agent",
+              "ar/reference/tools"
+            ]
+          }
         ]
       }
     ]

@@ -1,0 +1,71 @@
+---
+title: فئة Agent
+description: مرجع فئة Agent المستخدمة لتعريف وكيل مدعوم بـ LLM.
+---
+
+فئة `Agent` هي الوحدة الأساسية للمجموعة. أي نسخة منها تربط نموذجاً بمجموعة تعليمات وقائمة أدوات.
+
+## الاستيراد
+
+```python
+from google.adk.agents import Agent
+# أو، بشكل مكافئ:
+from google.adk.agents.llm_agent import Agent
+```
+
+## الدالة الباني (Constructor)
+
+```python
+Agent(
+    name: str,
+    model: str,
+    description: str,
+    instruction: str,
+    tools: list[Callable],
+)
+```
+
+### الوسائط
+
+<ParamField path="name" type="string" required>
+  معرّف الوكيل. يستخدمه نظام التشغيل ومفيد عند توجيه وكيل لآخر.
+</ParamField>
+
+<ParamField path="model" type="string" required>
+  اسم النموذج الأساسي. أمثلة: `gemini-2.0-flash`، `gemini-3-flash-preview`.
+</ParamField>
+
+<ParamField path="description" type="string" required>
+  وصف قصير من سطر واحد لما يفعله الوكيل. يُستخدم في منطق التوجيه عند توفر عدة وكلاء.
+</ParamField>
+
+<ParamField path="instruction" type="string" required>
+  تعليمات النظام التي تُشكّل سلوك الوكيل. ركّز على دور الوكيل وكيف يستخدم أدواته.
+</ParamField>
+
+<ParamField path="tools" type="list[Callable]" required>
+  دوال Python التي يستطيع الوكيل استدعاءها. كل دالة لازم يكون لها docstring واضح ووسائط ذات تعليق نوعي.
+</ParamField>
+
+## مثال
+
+```python
+from google.adk.agents import Agent
+
+root_agent = Agent(
+    name="weather_time_agent",
+    model="gemini-2.0-flash",
+    description="Agent to answer questions about the time and weather in a city.",
+    instruction="You are a helpful agent who can answer user questions about the time and weather in a city.",
+    tools=[get_weather, get_current_time],
+)
+```
+
+## أعراف
+
+- اجعل الوكيل الجذر متغيراً على مستوى الوحدة باسم `root_agent` ليكتشفه نظام التشغيل.
+- أعد تصدير وحدة الوكيل من `__init__.py` للحزمة:
+
+  ```python
+  from . import agent
+  ```
