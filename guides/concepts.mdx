@@ -1,0 +1,82 @@
+---
+title: Core concepts
+description: How agents, models, and tools fit together in the Agent Development Kit.
+---
+
+The Agent Development Kit is built around three primitives: **agents**, **models**, and **tools**. Understanding these makes everything else fall into place.
+
+## Agent
+
+An `Agent` is a configured LLM that knows:
+
+- **Which model** to call (e.g. `gemini-2.0-flash`)
+- **What it does** — a short `description` used when other agents or systems decide whether to route to it
+- **How to behave** — a system `instruction` that shapes its responses
+- **Which tools** it can call
+
+A minimal agent:
+
+```python
+from google.adk.agents import Agent
+
+root_agent = Agent(
+    name="weather_time_agent",
+    model="gemini-2.0-flash",
+    description="Agent to answer questions about the time and weather in a city.",
+    instruction="You are a helpful agent who can answer user questions about the time and weather in a city.",
+    tools=[get_weather, get_current_time],
+)
+```
+
+The convention is to expose the top-level agent as `root_agent` so the runtime can discover it.
+
+## Model
+
+The `model` field selects the underlying LLM. The examples in this kit use Gemini models:
+
+- `gemini-2.0-flash` — fast, general-purpose
+- `gemini-3-flash-preview` — newer preview model
+
+You can swap models without changing your tool code.
+
+## Tools
+
+A **tool** is a regular Python function the agent can decide to call. The function's signature, docstring, and return value form the contract the model uses to invoke it.
+
+```python
+def get_weather(city: str) -> dict:
+    """Retrieves the current weather report for a specified city.
+
+    Args:
+        city (str): The name of the city for which to retrieve the weather report.
+
+    Returns:
+        dict: status and result or error msg.
+    """
+    if city.lower() == "new york":
+        return {
+            "status": "success",
+            "report": "The weather in New York is sunny with a temperature of 25 degrees Celsius (77 degrees Fahrenheit).",
+        }
+    return {
+        "status": "error",
+        "error_message": f"Weather information for '{city}' is not available.",
+    }
+```
+
+### Tool authoring guidelines
+
+- **Type-annotate every argument.** The model uses annotations to pick correct arguments.
+- **Write a clear docstring.** Describe what the tool does, its arguments, and what it returns. The model reads this.
+- **Return structured data.** A `dict` with a `status` field (`success` or `error`) plus a payload is the convention used throughout the kit.
+- **Fail loudly.** Return an `error_message` instead of raising — the agent can then surface a useful response to the user.
+
+## Request flow
+
+1. A user sends a message.
+2. The agent receives the message plus its `instruction` and tool schemas.
+3. The model either responds directly or emits a tool call.
+4. The runtime executes the tool and feeds the result back to the model.
+5. The model produces the final response.
+
+This loop continues until the model produces a final answer with no further tool calls.

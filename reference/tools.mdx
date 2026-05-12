@@ -1,0 +1,83 @@
+---
+title: Tools
+description: How to author Python functions the agent can call as tools.
+---
+
+A **tool** is any Python function passed to an `Agent` via the `tools` argument. The model decides when to call it based on its name, signature, and docstring.
+
+## Anatomy of a tool
+
+```python
+def get_weather(city: str) -> dict:
+    """Retrieves the current weather report for a specified city.
+
+    Args:
+        city (str): The name of the city for which to retrieve the weather report.
+
+    Returns:
+        dict: status and result or error msg.
+    """
+    ...
+```
+
+Three things the model relies on:
+
+1. **Function name** — should describe the action (`get_weather`, not `weather`).
+2. **Typed arguments** — used to generate the tool's input schema.
+3. **Docstring** — describes the tool, its arguments, and its return shape. Treat this as part of the prompt.
+
+## Return shape
+
+The convention in this kit is to return a `dict` with a `status` field:
+
+```python
+# success
+{"status": "success", "report": "..."}
+
+# failure
+{"status": "error", "error_message": "..."}
+```
+
+This lets the agent distinguish results from failures and surface a helpful response either way.
+
+## Example: two tools
+
+```python
+import datetime
+from zoneinfo import ZoneInfo
+
+
+def get_weather(city: str) -> dict:
+    """Retrieves the current weather report for a specified city."""
+    if city.lower() == "new york":
+        return {"status": "success", "report": "Sunny, 25 °C."}
+    return {"status": "error", "error_message": f"No data for '{city}'."}
+
+
+def get_current_time(city: str) -> dict:
+    """Returns the current time in a specified city."""
+    if city.lower() == "new york":
+        tz = ZoneInfo("America/New_York")
+        now = datetime.datetime.now(tz)
+        return {"status": "success", "report": now.isoformat()}
+    return {"status": "error", "error_message": f"No timezone for '{city}'."}
+```
+
+Pass them to the agent:
+
+```python
+root_agent = Agent(
+    name="weather_time_agent",
+    model="gemini-2.0-flash",
+    description="Answers weather and time questions.",
+    instruction="Use the tools to answer questions about the weather and time.",
+    tools=[get_weather, get_current_time],
+)
+```
+
+## Tips
+
+- **One responsibility per tool.** Don't merge unrelated actions into a single function.
+- **Validate inputs.** If `city` isn't supported, return an `error` status rather than raising.
+- **Keep return values small.** Big payloads use tokens; trim to what the model needs.
+- **Document units and formats.** If you return a temperature, say whether it's Celsius or Fahrenheit.

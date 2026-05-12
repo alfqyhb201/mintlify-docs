@@ -1,0 +1,71 @@
+---
+title: Agent
+description: Reference for the Agent class used to define an LLM-powered agent.
+---
+
+The `Agent` class is the top-level primitive of the kit. An instance binds a model to an instruction set and a list of tools.
+
+## Import
+
+```python
+from google.adk.agents import Agent
+# or, equivalently:
+from google.adk.agents.llm_agent import Agent
+```
+
+## Constructor
+
+```python
+Agent(
+    name: str,
+    model: str,
+    description: str,
+    instruction: str,
+    tools: list[Callable],
+)
+```
+
+### Parameters
+
+<ParamField path="name" type="string" required>
+  Identifier for the agent. Used by the runtime and useful when one agent routes to another.
+</ParamField>
+
+<ParamField path="model" type="string" required>
+  Name of the underlying model. Examples: `gemini-2.0-flash`, `gemini-3-flash-preview`.
+</ParamField>
+
+<ParamField path="description" type="string" required>
+  Short, one-line summary of what the agent does. Used by routing logic when multiple agents are available.
+</ParamField>
+
+<ParamField path="instruction" type="string" required>
+  System prompt that shapes the agent's behavior. Keep it focused on the agent's role and how it should use its tools.
+</ParamField>
+
+<ParamField path="tools" type="list[Callable]" required>
+  Python functions the agent may call. Each must have a clear docstring and type-annotated arguments.
+</ParamField>
+
+## Example
+
+```python
+from google.adk.agents import Agent
+
+root_agent = Agent(
+    name="weather_time_agent",
+    model="gemini-2.0-flash",
+    description="Agent to answer questions about the time and weather in a city.",
+    instruction="You are a helpful agent who can answer user questions about the time and weather in a city.",
+    tools=[get_weather, get_current_time],
+)
+```
+
+## Conventions
+
+- Expose the top-level agent as a module-level variable named `root_agent` so the runtime can discover it.
+- Re-export the agent module from your package's `__init__.py`:
+
+  ```python
+  from . import agent
+  ```

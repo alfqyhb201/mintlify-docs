@@ -1,0 +1,95 @@
+---
+title: Weather and time agent
+description: A multi-tool agent that reports the weather and current time for a city.
+---
+
+This example agent answers questions about the weather and time in a city. It exposes two tools to the model and lets the model decide which one to call.
+
+## Files
+
+```
+multi_tool_agent/
+├── __init__.py
+└── agent.py
+```
+
+### `__init__.py`
+
+```python multi_tool_agent/__init__.py
+from . import agent
+```
+
+### `agent.py`
+
+```python multi_tool_agent/agent.py
+import datetime
+from zoneinfo import ZoneInfo
+from google.adk.agents import Agent
+
+
+def get_weather(city: str) -> dict:
+    """Retrieves the current weather report for a specified city.
+
+    Args:
+        city (str): The name of the city for which to retrieve the weather report.
+
+    Returns:
+        dict: status and result or error msg.
+    """
+    if city.lower() == "new york":
+        return {
+            "status": "success",
+            "report": (
+                "The weather in New York is sunny with a temperature of 25 degrees"
+                " Celsius (77 degrees Fahrenheit)."
+            ),
+        }
+    return {
+        "status": "error",
+        "error_message": f"Weather information for '{city}' is not available.",
+    }
+
+
+def get_current_time(city: str) -> dict:
+    """Returns the current time in a specified city.
+
+    Args:
+        city (str): The name of the city for which to retrieve the current time.
+
+    Returns:
+        dict: status and result or error msg.
+    """
+    if city.lower() == "new york":
+        tz_identifier = "America/New_York"
+    else:
+        return {
+            "status": "error",
+            "error_message": f"Sorry, I don't have timezone information for {city}.",
+        }
+
+    tz = ZoneInfo(tz_identifier)
+    now = datetime.datetime.now(tz)
+    report = f'The current time in {city} is {now.strftime("%Y-%m-%d %H:%M:%S %Z%z")}'
+    return {"status": "success", "report": report}
+
+
+root_agent = Agent(
+    name="weather_time_agent",
+    model="gemini-2.0-flash",
+    description="Agent to answer questions about the time and weather in a city.",
+    instruction="You are a helpful agent who can answer user questions about the time and weather in a city.",
+    tools=[get_weather, get_current_time],
+)
+```
+
+## How it works
+
+- The model receives the user message together with the tool schemas inferred from the function signatures and docstrings.
+- For "What's the weather in New York?", it calls `get_weather("New York")` and uses the returned `report` in its reply.
+- For "What time is it in Paris?", it calls `get_current_time("Paris")`, sees the `error_message`, and tells the user the data is unavailable.
+
+## Try it
+
+1. Activate your virtual environment.
+2. Export `GOOGLE_API_KEY`.
+3. Run the agent via the ADK runtime and send it a prompt.
