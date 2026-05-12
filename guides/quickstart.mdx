@@ -1,0 +1,81 @@
+---
+title: Quickstart
+description: Install the Agent Development Kit, define your first agent, and run it locally.
+---
+
+This guide walks you through setting up a Python project and running a minimal agent that can call tools.
+
+## Prerequisites
+
+- Python 3.10 or later
+- A Google AI API key (the examples use Gemini models via `google-adk`)
+- A virtual environment tool (`venv`, `uv`, or similar)
+
+## Install
+
+Create and activate a virtual environment, then install the SDK:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install google-adk
+```
+
+Set your API key:
+
+```bash
+export GOOGLE_API_KEY="your-key-here"
+```
+
+## Project layout
+
+The kit expects each agent to live in its own Python package. A minimal layout looks like this:
+
+```
+.
+├── my_agent/
+│   ├── __init__.py
+│   └── agent.py
+└── .venv/
+```
+
+The `__init__.py` re-exports the agent module:
+
+```python my_agent/__init__.py
+from . import agent
+```
+
+## Define your first agent
+
+Create `my_agent/agent.py` with a tool function and a `root_agent`:
+
+```python my_agent/agent.py
+from google.adk.agents.llm_agent import Agent
+
+
+def get_current_time(city: str) -> dict:
+    """Returns the current time in a specified city."""
+    return {"status": "success", "city": city, "time": "10:30 AM"}
+
+
+root_agent = Agent(
+    model="gemini-3-flash-preview",
+    name="root_agent",
+    description="Tells the current time in a specified city.",
+    instruction=(
+        "You are a helpful assistant that tells the current time in cities. "
+        "Use the 'get_current_time' tool for this purpose."
+    ),
+    tools=[get_current_time],
+)
+```
+
+## Run it
+
+From the project root, invoke the agent through the ADK runtime. The exact entry point depends on how you wire it up, but the simplest path is to import `root_agent` and call it with a user message.
+
+## Next steps
+
+- Read [Core concepts](/guides/concepts) to understand how agents, tools, and models fit together.
+- Walk through [Build an agent](/guides/build-an-agent) for a more complete example.
+- Browse [Examples](/examples/weather-time-agent) for ready-to-copy agents.

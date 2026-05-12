@@ -1,0 +1,110 @@
+---
+title: Build an agent
+description: Walk through building a multi-tool agent from an empty file to a working assistant.
+---
+
+This guide builds the weather and time agent included in this repository. By the end you'll have an agent that can answer questions like "What's the weather in New York?" and "What time is it in New York?".
+
+## 1. Create the package
+
+```
+multi_tool_agent/
+├── __init__.py
+└── agent.py
+```
+
+Re-export the agent module from `__init__.py`:
+
+```python multi_tool_agent/__init__.py
+from . import agent
+```
+
+## 2. Write the tools
+
+Each tool is a plain Python function with a clear docstring and typed arguments. Open `multi_tool_agent/agent.py` and add the two tools:
+
+```python multi_tool_agent/agent.py
+import datetime
+from zoneinfo import ZoneInfo
+from google.adk.agents import Agent
+
+
+def get_weather(city: str) -> dict:
+    """Retrieves the current weather report for a specified city.
+
+    Args:
+        city (str): The name of the city for which to retrieve the weather report.
+
+    Returns:
+        dict: status and result or error msg.
+    """
+    if city.lower() == "new york":
+        return {
+            "status": "success",
+            "report": (
+                "The weather in New York is sunny with a temperature of 25 degrees"
+                " Celsius (77 degrees Fahrenheit)."
+            ),
+        }
+    return {
+        "status": "error",
+        "error_message": f"Weather information for '{city}' is not available.",
+    }
+
+
+def get_current_time(city: str) -> dict:
+    """Returns the current time in a specified city.
+
+    Args:
+        city (str): The name of the city for which to retrieve the current time.
+
+    Returns:
+        dict: status and result or error msg.
+    """
+    if city.lower() == "new york":
+        tz_identifier = "America/New_York"
+    else:
+        return {
+            "status": "error",
+            "error_message": f"Sorry, I don't have timezone information for {city}.",
+        }
+
+    tz = ZoneInfo(tz_identifier)
+    now = datetime.datetime.now(tz)
+    report = f'The current time in {city} is {now.strftime("%Y-%m-%d %H:%M:%S %Z%z")}'
+    return {"status": "success", "report": report}
+```
+
+Notice that both tools return a `dict` shaped the same way: `status` plus either a `report` or an `error_message`. This consistency makes the model's job easier.
+
+## 3. Define the agent
+
+Add the agent definition at the bottom of the same file:
+
+```python multi_tool_agent/agent.py
+root_agent = Agent(
+    name="weather_time_agent",
+    model="gemini-2.0-flash",
+    description="Agent to answer questions about the time and weather in a city.",
+    instruction="You are a helpful agent who can answer user questions about the time and weather in a city.",
+    tools=[get_weather, get_current_time],
+)
+```
+
+## 4. Run the agent
+
+Make sure `GOOGLE_API_KEY` is set in your environment, then invoke `root_agent` from the ADK runtime. Try a few prompts:
+
+- "What's the weather in New York?"
+- "What time is it in New York?"
+- "What's the weather in Paris?" (the agent will surface the error from the tool)
+
+## 5. Extend it
+
+A few easy next steps:
+
+- **Add more cities.** Replace the hardcoded city check with a real weather or timezone API.
+- **Add a new tool.** For example, a `convert_temperature(value, from_unit, to_unit)` helper.
+- **Swap the model.** Change `model="gemini-2.0-flash"` to another supported model and re-run.
+
+See the [Weather and time agent](/examples/weather-time-agent) example for the complete file.
