@@ -1,0 +1,110 @@
+---
+title: بناء وكيل
+description: ابنِ وكيلاً متعدد الأدوات من ملف فارغ إلى مساعد عامل.
+---
+
+يبني هذا الدليل وكيل الطقس والوقت المتوفر في المستودع. في النهاية، سيكون لديك وكيل يجيب على أسئلة مثل "كيف الطقس في نيويورك؟" و "كم الساعة في نيويورك؟".
+
+## 1. أنشئ الحزمة
+
+```
+multi_tool_agent/
+├── __init__.py
+└── agent.py
+```
+
+أعد تصدير وحدة الوكيل من `__init__.py`:
+
+```python multi_tool_agent/__init__.py
+from . import agent
+```
+
+## 2. اكتب الأدوات
+
+كل أداة هي دالة Python عادية بـ docstring واضح ووسائط ذات تعليق نوعي. افتح `multi_tool_agent/agent.py` وأضف الأداتين:
+
+```python multi_tool_agent/agent.py
+import datetime
+from zoneinfo import ZoneInfo
+from google.adk.agents import Agent
+
+
+def get_weather(city: str) -> dict:
+    """Retrieves the current weather report for a specified city.
+
+    Args:
+        city (str): The name of the city for which to retrieve the weather report.
+
+    Returns:
+        dict: status and result or error msg.
+    """
+    if city.lower() == "new york":
+        return {
+            "status": "success",
+            "report": (
+                "The weather in New York is sunny with a temperature of 25 degrees"
+                " Celsius (77 degrees Fahrenheit)."
+            ),
+        }
+    return {
+        "status": "error",
+        "error_message": f"Weather information for '{city}' is not available.",
+    }
+
+
+def get_current_time(city: str) -> dict:
+    """Returns the current time in a specified city.
+
+    Args:
+        city (str): The name of the city for which to retrieve the current time.
+
+    Returns:
+        dict: status and result or error msg.
+    """
+    if city.lower() == "new york":
+        tz_identifier = "America/New_York"
+    else:
+        return {
+            "status": "error",
+            "error_message": f"Sorry, I don't have timezone information for {city}.",
+        }
+
+    tz = ZoneInfo(tz_identifier)
+    now = datetime.datetime.now(tz)
+    report = f'The current time in {city} is {now.strftime("%Y-%m-%d %H:%M:%S %Z%z")}'
+    return {"status": "success", "report": report}
+```
+
+لاحظ أن كلتا الأداتين ترجعان `dict` بنفس الشكل: `status` ثم إما `report` أو `error_message`. هذا الاتساق يُسهّل عمل النموذج.
+
+## 3. عرّف الوكيل
+
+أضف تعريف الوكيل في نهاية نفس الملف:
+
+```python multi_tool_agent/agent.py
+root_agent = Agent(
+    name="weather_time_agent",
+    model="gemini-2.0-flash",
+    description="Agent to answer questions about the time and weather in a city.",
+    instruction="You are a helpful agent who can answer user questions about the time and weather in a city.",
+    tools=[get_weather, get_current_time],
+)
+```
+
+## 4. شغّل الوكيل
+
+تأكد أن `GOOGLE_API_KEY` مضبوط في البيئة، ثم استدعِ `root_agent` من خلال بيئة تشغيل ADK. جرّب بعض الطلبات:
+
+- "What's the weather in New York?"
+- "What time is it in New York?"
+- "What's the weather in Paris?" (الوكيل بيعرض رسالة الخطأ من الأداة)
+
+## 5. وسّعه
+
+بعض الخطوات السهلة التالية:
+
+- **أضف مدناً.** استبدل التحقق المثبت في الشيفرة بـ API حقيقي للطقس أو المنطقة الزمنية.
+- **أضف أداة جديدة.** مثلاً `convert_temperature(value, from_unit, to_unit)`.
+- **بدّل النموذج.** غيّر `model="gemini-2.0-flash"` لنموذج آخر وأعد التشغيل.
+
+شف مثال [وكيل الطقس والوقت](/ar/examples/weather-time-agent) للملف الكامل.
